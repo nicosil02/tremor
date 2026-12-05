@@ -12,7 +12,7 @@ Proyecto final de la Diplomatura Q-Lab PUCP (issue #204 de `d2cml-ai/Data-Scienc
 ## 1. One-liner
 
 Avisamos a las empresas extractivas (minería, hidrocarburos y energía) de los paros y bloqueos anunciados cerca de sus
-operaciones y en su ruta de salida, y estimamos dónde sube el riesgo con sus razones, leyendo cada día la Defensoría, la SUTRAN, la prensa y las radios
+operaciones y en su ruta de salida, y estimamos dónde sube el riesgo con sus razones, leyendo cada día la Defensoría, las emergencias viales del MTC, la prensa y las radios
 locales con IA.
 
 ## 2. Founder
@@ -63,17 +63,19 @@ su riesgo y un informe mensual listo para enviar.
 - **Tres riesgos, separados.** *Zona*: tensión social, la probabilidad de cualquier protesta en el distrito de la
   operación y sus vecinos en los próximos tres meses. *Operación*: la de un paro, bloqueo o toma contra la mina en
   ese mismo plazo, con cuánto sube frente a lo habitual, por qué, y en qué puesto está en el país. *Carretera*:
-  los cortes de hoy en su ruta, según la SUTRAN y las radios, sin modelo. Los dos primeros son niveles de riesgo,
+  los cortes de hoy en su ruta, según el MTC y las radios, sin modelo. Los dos primeros son niveles de riesgo,
   no una fecha, y los calcula un modelo entrenado solo con historia y datos del territorio: lo que dicen los
   medios no entra al modelo, va al monitoreo.
-- **Monitoreo en vivo.** La prensa regional, la SUTRAN y 286 radios locales de 139 provincias se leen cada día.
+- **Monitoreo en vivo.** La prensa regional, el reporte de emergencias viales del MTC y 356 radios locales de 146 provincias se leen cada día.
+  En noviembre de 2026, en 16 días de escucha, se grabaron unas 10 700 horas de 334 radios: salieron 89 860
+  fragmentos, el filtro dejó pasar 1 072 al LLM y este confirmó 228 menciones de protesta, 75 de ellas anunciadas.
   Un LLM codifica cada nota con el manual de la base de protestas de la PUCP. Las protestas anunciadas aparecen
   como alerta antes de que ocurran. **Radio en tiempo real:** con `python -m tremor.radio vivo --empresa Bateas` en
   una máquina propia, las radios de la zona y la ruta se escuchan en continuo y el aviso llega al chat 1 a 2 minutos
   después de que se dijo al aire, con la frase literal (`tremor/vivo.py`); en GitHub, sin máquina propia, la radio
   se escucha por franjas.
 - **Avisos por WhatsApp.** Cada cliente recibe en su chat solo lo que toca a sus operaciones y su ruta: protestas
-  anunciadas, bloqueos de la SUTRAN y tramos lentos, con qué hacer. Si el paro se suspende o los gremios se retiran,
+  anunciadas, vías interrumpidas según el MTC y tramos lentos, con qué hacer. Si el paro se suspende o los gremios se retiran,
   también se avisa.
 - **Su ruta de salida.** Cada tramo de la mina al puerto, con el riesgo de los distritos que cruza y el tiempo de
   viaje medido cada hora. Al tocar un tramo, un camión o el tren en 3D lo recorre: se detiene en un bloqueo, avisa
@@ -102,7 +104,7 @@ paro. Es ordenar todas las zonas por riesgo con razones verificables y avisar cu
   codificadores. Hoy lo hace un modelo abierto dentro de un cupo gratuito.
 - **La voz se transcribe en una CPU.** Whisper transcribe radios en castellano sin GPU, y los modelos MMS de Meta
   empiezan a entender quechua y aimara, que es donde ocurre el conflicto rural.
-- **Los datos públicos ya están abiertos.** La API pública de la SUTRAN, los reportes de la Defensoría desde 2004,
+- **Los datos públicos ya están abiertos.** El reporte diario de emergencias viales del MTC, los reportes de la Defensoría desde 2004,
   la producción por unidad del MINEM desde 2001 y la base de protestas de la PUCP.
 - **El momento.** El cobre está en máximos y la cartera minera suma 66 proyectos por US$64 000 millones
   ([Revista Economía](https://www.revistaeconomia.com/?p=143821)). Después de las elecciones municipales de octubre
@@ -116,7 +118,7 @@ que se elija. La misma app corre en Streamlit Community Cloud, con todas las min
 modelo: **https://tremormonitor.streamlit.app/** (`streamlit_app.py`). El acceso con usuario y contraseña por
 cliente está listo en `tremor/acceso.py` y se activa con el contrato.
 
-- **Monitoreo:** lo que dicen hoy radios, medios, la Defensoría y la SUTRAN, y qué atender;
+- **Monitoreo:** lo que dicen hoy radios, medios, la Defensoría y el MTC, y qué atender;
 - **Riesgo:** los tres niveles, Zona, Operación y Carretera, cada unidad y cada tramo de su ruta (al tocar un
   tramo, el vehículo lo recorre);
 - **País:** todas las zonas con operación extractiva, con las tres capas en el mapa.
@@ -139,7 +141,7 @@ flowchart LR
     DEF[Defensoría<br>reportes mensuales PDF]
     PRE[Prensa RSS<br>y Google News]
     RAD[Radios locales<br>en vivo]
-    SUT[SUTRAN API]
+    SUT[Reporte del COE-MTC]
     EJE[PCM, Policía, Mininter, MINAM<br>notas de gob.pe e informes PDF]
     EST[INEI, MEF, BCRP, MINEM,<br>OEFA, ONPE, SENACE, ANA]
   end
@@ -159,7 +161,7 @@ flowchart LR
 
 Tres workflows de GitHub Actions mantienen todo al día y publican la base en la rama `datos`:
 
-- `defensoria.yml` cada media hora, con la Defensoría, la SUTRAN, la prensa y la reputación;
+- `defensoria.yml` cada media hora, con la Defensoría, las emergencias viales del MTC, la prensa y la reputación;
 - `radio.yml` cinco veces al día, de lunes a sábado;
 - `modelo.yml` el día 20 de cada mes.
 
@@ -222,8 +224,8 @@ la prensa se leen para el país entero.
 | Pieza | Demo de hoy | Con contrato |
 |---|---|---|
 | LLM | Groq en cupo gratuito: unas 200 notas al día, el resto espera al día siguiente | Todas las notas el mismo día, unas 3 000 al día (135 millones de tokens de entrada y 27 de salida al mes). El grueso lo codifica Claude Haiku 5.5 (US$0,10 por millón de entrada y US$0,50 de salida), unos **US$27 al mes**, o la mitad en lote. Los casos dudosos, los datos de cada cliente y su informe mensual pasan a Claude Sonnet 5.5 (US$2 y US$10), unos US$60 más. Total, cerca de **US$90 al mes** |
-| Radio en castellano | Máquinas de GitHub en CPU, tres franjas al día, de lunes a sábado. Gratis porque el repo es público | Servidor con GPU propio, más radios y más horas: **US$500 a 800 al mes** |
-| Radio en quechua y aimara | Probado a mano con una radio de Puno ([ejemplo](docs/ejemplo-quechua.md)) | Un detector de idioma (MMS-LID) manda cada minuto al modelo que corresponde: MMS de Meta transcribe quechua y aimara y NLLB-200 lo traduce al castellano para el codificador. Son modelos abiertos y sin licencia de pago; el costo es más tiempo de GPU, **US$100 a 200 al mes**, más un hablante nativo que revisa una muestra al mes (**unos US$100**) |
+| Radio en castellano | Máquinas de GitHub en CPU, cinco franjas de 45 minutos al día, de lunes a sábado. Gratis porque el repo es público | Servidor con GPU propio, más radios y más horas: **US$500 a 800 al mes** |
+| Radio en quechua y aimara | Corre en cada franja desde noviembre: MMS-LID identifica la lengua, MMS transcribe y NLLB-200 traduce ([ejemplo](docs/ejemplo-quechua.md)). En CPU hay un tope de 15 minutos por radio y franja. En noviembre pasaron el filtro 30 fragmentos y el LLM confirmó 2 protestas; ningún hablante nativo los ha revisado todavía | Un detector de idioma (MMS-LID) manda cada minuto al modelo que corresponde: MMS de Meta transcribe quechua y aimara y NLLB-200 lo traduce al castellano para el codificador. Son modelos abiertos y sin licencia de pago; el costo es más tiempo de GPU, **US$100 a 200 al mes**, más un hablante nativo que revisa una muestra al mes (**unos US$100**) |
 | Página y datos | GitHub Pages, sin costo | Servidor propio con acceso por cliente y respaldo diario: **US$30 a 60 al mes** |
 | Avisos por WhatsApp | Telegram, gratis | WhatsApp Business de Meta: cada aviso es un mensaje de plantilla de utilidad, unos US$0,02 a 0,03 en el Perú. Va dentro del costo por cliente |
 | Tráfico en las rutas | Cupo gratuito | Tiempos de viaje de cada tramo cada hora: **unos US$50 al mes** |
@@ -242,8 +244,8 @@ respaldo, como hoy. Antes de cambiar, el nuevo modelo se mide contra las notas y
 iguala el acuerdo actual.
 
 **Por qué la radio cuesta.** No hay forma de leer una radio más rápido de lo que habla: hay que grabarla mientras
-transmite y luego pasar el audio a texto, que es lo que más cálculo consume. Con tres franjas de una hora en 280
-radios son unas 840 horas de audio al día. En CPU eso ocupa decenas de máquinas. Una GPU lo transcribe varias decenas
+transmite y luego pasar el audio a texto, que es lo que más cálculo consume. Con cinco franjas de 45 minutos en 356
+radios son unas 1 300 horas de audio al día. En CPU eso ocupa decenas de máquinas. Una GPU lo transcribe varias decenas
 de veces más rápido, y por eso conviene pagarla cuando hay contrato.
 
 **Costo por cliente.** Con el supuesto de una operación que recibe unos 40 avisos al mes, 300 notas y 60 fragmentos de radio codificados para su zona y un informe mensual: unos US$5 al mes en tokens (sus datos y su informe con Sonnet 5.5; las notas públicas se codifican una sola vez para todos), unos US$6 de WhatsApp (40 avisos a 5 personas del equipo) y unos US$25 de servidor y almacenamiento de sus datos, cerca de **US$35 por cliente**, frente a los US$1 500 del plan; el resto del costo es fijo y se reparte.
@@ -260,7 +262,7 @@ de cada una.
 **Qué sigue.** Pasar de conflictos sociales a toda interrupción de la cadena logística con fuentes públicas que
 ya existen y se actualizan a diario:
 
-- vías bloqueadas, de la SUTRAN;
+- vías interrumpidas, del reporte diario del COE-MTC (la SUTRAN cerró su API en noviembre de 2026);
 - cierre de puertos por oleaje, de la Marina;
 - avisos meteorológicos, del SENAMHI;
 - emergencias, de INDECI.
@@ -317,7 +319,7 @@ el ejecutor.
 
 **Lo que generó Claude Code:**
 
-- los lectores de la Defensoría, la prensa, la SUTRAN y la radio;
+- los lectores de la Defensoría, la prensa, el MTC y la radio;
 - el modelo y su evaluación;
 - la página de inicio, la app, el informe y los vehículos 3D de la ruta;
 - el bot de avisos por chat (hoy Telegram; WhatsApp con el contrato);

@@ -201,9 +201,9 @@
   <section id="alertas">
     <div class="ancho">
       <h2>Alertas. De una nota o una radio a un aviso en su teléfono</h2>
-      <p class="bajada">Cada 4 horas Tremor lee la prensa, la SUTRAN y la Defensoría. Las radios se graban dos veces al día, en las franjas de noticieros.</p>
+      <p class="bajada">Un vigilante lee la prensa cada 2 minutos. La Defensoría y las emergencias viales del MTC se revisan cada media hora. Las radios se graban cinco veces al día, de lunes a sábado, en las franjas de noticieros.</p>
       <ol class="pasos">
-        <li><b>Lee</b>407 medios de prensa nacional y regional y 286 radios de 139 provincias con operaciones. De la prensa guarda el titular, el resumen y el enlace, nunca el texto completo.</li>
+        <li><b>Lee</b>407 medios de prensa nacional y regional y 356 radios de 146 provincias con operaciones. De la prensa guarda el titular, el resumen y el enlace, nunca el texto completo.</li>
         <li><b>Transcribe</b>La radio se convierte en texto en nuestros servidores. El quechua y el aimara se reconocen con un modelo propio para esas lenguas y se traducen al castellano.</li>
         <li><b>Codifica</b>Un modelo de lenguaje lee cada nota con el manual de la base de protestas del Perú y anota la acción, quién la convoca, contra quién, por qué y si está anunciada, ocurrió o se suspendió. El distrito lo asigna un catálogo oficial, no el modelo.</li>
         <li><b>Descarta</b>En la radio, reglas sacan canciones, prédicas, avisos y menciones sueltas. Lo que queda se relee con una sola pregunta, si informa de una protesta concreta. Si no, no se avisa.</li>
@@ -241,8 +241,8 @@
             <div class="fuente">Base de protestas de la PUCP<small>25 429 eventos, 1980 a 2025</small></div>
             <div class="fuente">OEFA, MINEM y Perupetro<small>Unidades mineras, lotes y oleoducto</small></div>
             <div class="fuente">50 variables por distrito<small>Canon, pobreza, comunidades, elecciones</small></div>
-            <div class="fuente vivo">407 medios de prensa y 286 radios<small>En vivo, en castellano, quechua y aimara</small></div>
-            <div class="fuente vivo">SUTRAN<small>Vías interrumpidas en el día</small></div>
+            <div class="fuente vivo">407 medios de prensa y 356 radios<small>En vivo, en castellano, quechua y aimara</small></div>
+            <div class="fuente vivo">MTC<small>Vías interrumpidas en el día</small></div>
           </div>
         </div>
         <div class="tubo" aria-hidden="true"></div>
@@ -303,7 +303,7 @@
       <div class="dos">
         <div>
           <p class="bajada">La ruta se divide en tramos. Cada tramo toma el riesgo del distrito más expuesto por el que pasa, y el riesgo de la vía es la probabilidad de que se corte al menos uno de ellos.</p>
-          <p class="nota">Las capitales de departamento y Lima quedan fuera de la cifra, porque su protesta urbana rara vez detiene la carga, aunque siguen en los avisos. Los tramos se tratan como independientes y los distritos vecinos suelen moverse juntos, así que la cifra es un techo. Un bloqueo vigente que reporta la SUTRAN pone el tramo en rojo y llega como aviso.</p>
+          <p class="nota">Las capitales de departamento y Lima quedan fuera de la cifra, porque su protesta urbana rara vez detiene la carga, aunque siguen en los avisos. Los tramos se tratan como independientes y los distritos vecinos suelen moverse juntos, así que la cifra es un techo. Un bloqueo vigente que reportal MTC pone el tramo en rojo y llega como aviso.</p>
         </div>
         <div>
           <div class="barras" id="tramos"></div>
@@ -444,7 +444,7 @@ if (anima) gsap.from("#semanas i", { scaleY: 0, duration: .8, stagger: .06, ease
     document.getElementById("tiempo").innerHTML = `
       <div class="hito"><b>${mes(0)}</b>Último reporte de la Defensoría</div>
       <div class="hito"><b>${mes(1)}</b>La Defensoría lo publica, con un mes de rezago</div>
-      <div class="hito hoy"><b>${hoy.getDate()} de ${MESES[hoy.getMonth()]}</b>Hoy. Prensa, radio y SUTRAN se leen cada 4 horas</div>
+      <div class="hito hoy"><b>${hoy.getDate()} de ${MESES[hoy.getMonth()]}</b>Hoy. La prensa se lee cada 2 minutos; radio y MTC, varias veces al día</div>
       <div class="hito alerta"><b>${mes(2)}</b>Mes para el que avisa la alerta</div>`;
     if (anima) {
       gsap.fromTo("#tiempo", { "--avance": 0 }, { "--avance": 1, ease: "none", scrollTrigger: { trigger: "#tiempo", start: "top 85%", end: "top 40%", scrub: true } });
