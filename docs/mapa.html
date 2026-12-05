@@ -880,7 +880,7 @@ function iniciar(D, G, H, C) {
     const rs = rutasDe(u); if (!rs.length) return "";
     const bloq = D.sutran.filter(s => rs.includes(s.via) && usanVia(s).some(o => zonaDe(u).includes(String(o.ubigeo))));
     return `<h3>Rutas de salida</h3><p style="margin:0">${rs.map(r => esc(nombreRuta(r))).join(". ")}.
-      ${bloq.length ? `<b style="color:#b3261e">${bloq.map(s => `${esc(s.via)} bloqueada en ${esc(nombre(s.distrito || ""))}`).join(". ")}.</b>` : "Sin bloqueos vigentes según SUTRAN."}</p>`;
+      ${bloq.length ? `<b style="color:#b3261e">${bloq.map(s => `${esc(s.via)} bloqueada en ${esc(nombre(s.distrito || ""))}`).join(". ")}.</b>` : "Sin bloqueos vigentes según el MTC."}</p>`;
   }
   function cerrarFicha() { det.hidden = true; det.innerHTML = ""; panel.classList.remove("en-detalle"); }
 
@@ -1150,12 +1150,12 @@ function iniciar(D, G, H, C) {
       t: `${corta(e)}${e.estado === "anunciada" ? " anunciado" : ""} en ${lugar(e.ubigeo).split(", ")[0]}`,
       src: `<a href="${esc(e.enlace)}" target="_blank" rel="noopener">${esc(e.medio)}</a>` }));
     const vias = D.sutran.filter(s => toca(s.ubigeo)).map(s => ({ f: String(s.fecha_evento || "").slice(0, 10), anun: false,
-      t: `Vía bloqueada en ${nombre(s.distrito || "")}, ${s.via || ""} ${s.km || ""}`, src: "SUTRAN" }));
+      t: `Vía bloqueada en ${nombre(s.distrito || "")}, ${s.via || ""} ${s.km || ""}`, src: "MTC" }));
     const items = [...ev, ...vias].sort((x, y) => (y.anun - x.anun) || (x.anun ? x.f.localeCompare(y.f) : y.f.localeCompare(x.f))).slice(0, 6);
     return `<h3>Fechas en la zona</h3>` + (items.length
       ? `<ol class="agenda">${items.map(x => `<li class="${x.anun ? "anun" : ""}"><time>${dia(x.f)}</time><div>${esc(x.t)}<small>${x.src}</small></div></li>`).join("")}</ol>`
       : `<p style="margin:0">No se registran protestas ni anuncios en la zona en los últimos 45 días.</p>`) +
-      `<p class="fuente">Prensa regional, radio local y SUTRAN. En verde, lo anunciado. Actualizado al ${dia(D.creado)}.</p>`;
+      `<p class="fuente">Prensa regional, radio local y MTC. En verde, lo anunciado. Actualizado al ${dia(D.creado)}.</p>`;
   }
   // Dónde y quiénes: los distritos de la zona que más pesan y los conflictos que la Defensoría tiene abiertos en ella
   function quienes(u) {
@@ -1236,7 +1236,7 @@ function iniciar(D, G, H, C) {
     document.getElementById("avisos").innerHTML = [
       ...vias.map((s, j) => `<li class="aviso via"><i></i><div><button type="button" class="ir-via" data-j="${j}">Vía ${esc(s.via || "")} bloqueada por una protesta</button>
         ${s.contexto ? `<div class="ctx">${esc(s.contexto)}</div>` : ""}
-        <div class="m"><b class="est">Vigente</b> desde el ${esc(dia(s.fecha_evento))} en ${esc(nombre(s.distrito || ""))}, ${esc(nombre(s.region || ""))}. SUTRAN${(s.fuentes || []).map(x => `, <a class="f" href="${esc(x.enlace)}" target="_blank" rel="noopener">${esc(x.medio)}</a>`).join("")}</div></div></li>`),
+        <div class="m"><b class="est">Vigente</b> desde el ${esc(dia(s.fecha_evento))} en ${esc(nombre(s.distrito || ""))}, ${esc(nombre(s.region || ""))}. MTC${(s.fuentes || []).map(x => `, <a class="f" href="${esc(x.enlace)}" target="_blank" rel="noopener">${esc(x.medio)}</a>`).join("")}</div></div></li>`),
       ...ev.map(e => `<li class="aviso ${e.estado}"><i></i><div><a href="${esc(e.enlace)}" target="_blank" rel="noopener">${esc(e.titular)}</a>
         <div class="m"><b class="est">${e.estado === "anunciada" ? "Anunciada" : "Ocurrió"}</b> el ${fecha(e)} en ${esc(lugar(e.ubigeo))}. ${esc(e.medio)}</div></div></li>`)
     ].join("") || `<li class="vacio">No hubo.</li>`;
@@ -1267,7 +1267,7 @@ function iniciar(D, G, H, C) {
       <br>${esc(nombre(s.distrito || ""))}, ${esc(nombre(s.region || ""))}, desde el ${esc(dia(s.fecha_evento))}.
       ${s.contexto ? `<br>${esc(s.contexto)}` : ""}
       ${n ? `<br><b>${n}</b> operaciones cercanas usan esta vía.` : ""}
-      <br><span style="color:var(--tinta-3)">SUTRAN${f ? `, <a href="${esc(f.enlace)}" target="_blank" rel="noopener">${esc(f.medio)}</a>` : ""}</span>`;
+      <br><span style="color:var(--tinta-3)">MTC${f ? `, <a href="${esc(f.enlace)}" target="_blank" rel="noopener">${esc(f.medio)}</a>` : ""}</span>`;
   }
   const puntoVia = s => s.lat && s.lng ? [+s.lng, +s.lat] : centroDe(s.ubigeo);
   function opDe(u) {
@@ -1336,7 +1336,7 @@ function iniciar(D, G, H, C) {
       return { r, ev: D.eventos.filter(e => ds.has(String(e.ubigeo))).length, bl: D.sutran.filter(s => s.via === r).length }; };
     const xs = rs.map(por).sort((a, b) => b.bl - a.bl || b.ev - a.ev).slice(0, 4);
     box.innerHTML = xs.length ? `<h3>Rutas de salida</h3><ul>${xs.map(x => `<li><b>${esc(nombreRuta(x.r))}</b><span class="${x.bl ? "mal" : ""}">${
-      x.bl ? `${x.bl} ${x.bl === 1 ? "bloqueo vigente" : "bloqueos vigentes"} según SUTRAN` : "Sin bloqueos vigentes"}${
+      x.bl ? `${x.bl} ${x.bl === 1 ? "bloqueo vigente" : "bloqueos vigentes"} según el MTC` : "Sin bloqueos vigentes"}${
       x.ev ? `. ${x.ev} ${x.ev === 1 ? "protesta" : "protestas"} en 45 días en distritos de la ruta` : ""}.</span></li>`).join("")}</ul>` : "";
   }
   function alertas(ev, vias) {
@@ -1354,7 +1354,7 @@ function iniciar(D, G, H, C) {
           nota: e.titular, medio: e.medio, enlace: e.enlace }; }),
       ...vias.map(s => { let i = filas.findIndex(f => usanVia(s).some(o => zonaDe(f.u).includes(String(o.ubigeo)))); if (i < 0) i = opDe(s.ubigeo);
         return { f: String(s.fecha_evento || "").slice(0, 10), i, s: "alta", via: s,
-          t: `Vía ${s.via || ""} bloqueada por una protesta en ${nombre(s.distrito || "")}, ${s.region || ""}. Es una ruta de salida de la operación`, src: "SUTRAN" }; }),
+          t: `Vía ${s.via || ""} bloqueada por una protesta en ${nombre(s.distrito || "")}, ${s.region || ""}. Es una ruta de salida de la operación`, src: "MTC" }; }),
       // Lo que dijeron de ella radio y medios: cada nota es un hecho, con quién lo dijo y su tono
       ...(D.menciones || []).filter(m => ALIAS && ALIAS.test(llano(m.proyecto)) && !ev.some(e => e.titular === m.titular))
         .map(m => ({ f: m.fecha, i: -1, s: "dicen", t: m.titular, cita: m.resumen, tono: m.tono, tema: m.tema,

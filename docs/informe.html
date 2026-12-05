@@ -435,10 +435,10 @@ const MOTOR = [[/elecci[oó]n municipal/i, "el ciclo poselectoral municipal", "T
       <section><h2>Hechos del periodo</h2>
         ${hechos ? `
           <table class="cuadro"><caption class="rotulo">Cuadro ${"1"}. Protestas, anuncios y bloqueos en las provincias de sus operaciones</caption><thead><tr><th>Fecha</th><th>Hecho</th><th>Ubicación</th><th>Fuente</th></tr></thead><tbody>
-          ${vias.map(s => `<tr><td>${diaC(dia(s.fecha_evento))}</td><td>Bloqueo de la vía ${esc(s.via)}, vigente. ${esc(s.contexto || "")}</td><td>${esc(nombre(s.distrito))}</td><td>SUTRAN</td></tr>`).join("")}
+          ${vias.map(s => `<tr><td>${diaC(dia(s.fecha_evento))}</td><td>Bloqueo de la vía ${esc(s.via)}, vigente. ${esc(s.contexto || "")}</td><td>${esc(nombre(s.distrito))}</td><td>MTC</td></tr>`).join("")}
           ${ev.map(e => `<tr><td>${diaC(dia(e.fecha_evento || e.fecha_anuncio))}</td><td>${esc(e.titular)}${e.estado === "anunciada" ? " (anunciada)" : ""}</td><td>${String(e.ubigeo) === "00" ? "Todo el país" : esc(lugar(e.ubigeo) || "s. d.")}</td><td>${esc(e.medio)}</td></tr>`).join("")}
-          </tbody></table><p class="fuente">Fuente: prensa nacional y regional y SUTRAN. Elaboración: Tremor.</p>`
-        : `<p>No se registraron protestas, anuncios de protesta ni bloqueos de vías en ${provsOp} ni en ${corredor} durante el periodo. Se revisaron la prensa nacional y regional y las alertas de la SUTRAN.</p>`}
+          </tbody></table><p class="fuente">Fuente: prensa nacional y regional y MTC. Elaboración: Tremor.</p>`
+        : `<p>No se registraron protestas, anuncios de protesta ni bloqueos de vías en ${provsOp} ni en ${corredor} durante el periodo. Se revisaron la prensa nacional y regional y las alertas del MTC.</p>`}
       </section>
 
       <section><h2>Conflictos registrados con la empresa</h2>
@@ -499,7 +499,7 @@ const MOTOR = [[/elecci[oó]n municipal/i, "el ciclo poselectoral municipal", "T
       <div class="explica"><h3>Alertas inmediatas</h3>
         <p>Tremor avisa en minutos cuando aparece algo nuevo que toca las operaciones de ${esc(corto)}. La notificación cabe en dos líneas; al tocarla se abre con el detalle, las zonas que puede afectar y las acciones.</p>
         <table><thead><tr><th>Tipo</th><th>Cuándo se envía</th><th>Este ejemplo</th></tr></thead><tbody>
-          <tr><td><b>Paro anunciado</b></td><td>Una radio local, la prensa o la SUTRAN informan un paro, bloqueo o toma con fecha en la zona o en sus rutas. Llega como urgente aunque el teléfono esté en silencio.</td><td>Ilustrativo. La escucha de radios en vivo entra con el piloto.</td></tr>
+          <tr><td><b>Paro anunciado</b></td><td>Una radio local, la prensa o el MTC informan un paro, bloqueo o toma con fecha en la zona o en sus rutas. Llega como urgente aunque el teléfono esté en silencio.</td><td>Ilustrativo. La escucha de radios en vivo entra con el piloto.</td></tr>
           <tr><td><b>Posible movilización</b></td><td>Asambleas que evalúan medidas de lucha, plazos o ultimátums a la empresa o al Estado. Da tiempo para dialogar antes del paro.</td><td>Ilustrativo.</td></tr>
           <tr><td><b>Sube el riesgo</b></td><td>La probabilidad de una operación cambia de nivel o supera en 5 puntos su promedio del último año.</td><td>Datos reales de hoy.</td></tr>
         </tbody></table>
