@@ -49,7 +49,6 @@ def senal(seg, sin, metros, metros_normal, cierre):
 
 
 # Una vía lenta no siempre es una protesta: huaicos, lluvias, El Niño, accidentes, obras. La causa se busca en este orden.
-MOTIVO = {"humano": "protesta", "fenomenos_naturales": "fenómeno natural", "accidentes": "accidente", "infraestructura": "obras"}
 
 
 def _llueve(puntos):
@@ -65,16 +64,16 @@ def _llueve(puntos):
 
 
 def causa(con, t, hoy, lluvia=None):
-    """Por qué está lenta la vía: SUTRAN (trae el motivo), protesta en la prensa, lluvia fuerte o emergencia del mes."""
+    """Por qué está lenta la vía: el MTC (trae el motivo), protesta en la prensa, lluvia fuerte o emergencia del mes."""
     us = t["ubigeos"]
     cerca = lambda u: bool(u) and any(u[:min(len(u), len(x), 4)] == x[:min(len(u), len(x), 4)] for x in us)
     deps = {x[:2] for x in us}
-    for motivo, sub, titulo, u, via in con.execute(
-            "SELECT motivo, submotivo, titulo, ubigeo, via FROM sutran_alerta WHERE visto_ultimo >= ? AND estado_via <> 'normal'",
-            ((hoy - timedelta(hours=6)).isoformat(timespec="seconds"),)):
+    # solo lo de la última semana: el MTC arrastra restricciones de hace años, que ya son parte del tiempo habitual
+    for sub, u, via, km in con.execute(
+            "SELECT submotivo, ubigeo, via, km FROM mtc_via WHERE visto_ultimo >= ? AND fecha_evento >= ? AND estado IN ('interrumpido', 'restringido')",
+            ((hoy - timedelta(hours=6)).isoformat(timespec="seconds"), (hoy.date() - timedelta(7)).isoformat())):
         if cerca(u) or (via and via == t.get("via") and (u or "")[:2] in deps):
-            tipo = "El Niño" if "nino" in (sub or "") else MOTIVO.get(motivo, motivo)
-            return f"{tipo} según SUTRAN: {titulo.capitalize()[:90]}"
+            return f"{'protesta' if sub == 'Manifestación' else (sub or 'emergencia vial').lower()} según el MTC" + (f", {km}" if km else "")
     d = hoy.date()
     for u, accion in con.execute("SELECT ubigeo, accion FROM evento_prensa WHERE COALESCE(fecha_evento, fecha_anuncio) "
                                  "BETWEEN ? AND ?", ((d - timedelta(1)).isoformat(), d.isoformat())):

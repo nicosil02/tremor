@@ -166,7 +166,7 @@ def vias(web, z, desde, cortes=()):
                  and re.search(r"protest|manifest|bloque|\bparo\b|huelga", s.get("titulo") or "", re.I)),  # "humano" también es un bus varado
                 key=lambda s: s.get("estado_via") == "normal")
     linea = lambda s: (f"• *{(s.get('distrito') or s.get('provincia') or '').title()} · {s.get('via') or ''} "
-                       f"{s.get('km') or ''}*: tránsito {s.get('estado_via') or 'sin dato'} (SUTRAN, no dice si es de esta medida)")
+                       f"{s.get('km') or ''}*: tránsito {s.get('estado_via') or 'sin dato'} (MTC, no dice si es de esta medida)")
     # Le toca si cae en un distrito, provincia o región de su unidad, su ruta o su área de impacto (colindar no basta
     # para un corte de vía), o si es en una de sus carreteras; ahí se dice en cuál
     vec = getattr(z, "vecinos", ())
@@ -182,7 +182,7 @@ def vias(web, z, desde, cortes=()):
         elif u not in ("", "00"):
             otras.append(lugar(u[:2]))
     otras = list(dict.fromkeys(otras))
-    return ("\n\n🛣 *En su ruta o su área:* " + ("\n" + "\n".join(suyas) if suyas else "ni la prensa ni la SUTRAN reportan por ahora cortes." if todas
+    return ("\n\n🛣 *En su ruta o su área:* " + ("\n" + "\n".join(suyas) if suyas else "ni la prensa ni el MTC reportan por ahora cortes." if todas
                                                   else "ninguno de los cortes que nombra la prensa.")
             + ("\n\n🚚 *En sus vías de abastecimiento:*\n" + "\n".join(abasto) if abasto else "")
             + (f"\n\n📍 *Fuera de su ruta* hay cortes en {', '.join(otras[:-1]) + ' y ' + otras[-1] if len(otras) > 1 else otras[0]}. "
@@ -336,24 +336,28 @@ def hoy():
     return (datetime.now(timezone.utc) - timedelta(hours=5)).date().isoformat()
 
 
-def sutran(con, z, desde):
-    """Alertas de la SUTRAN en la zona o la ruta: toda protesta, y en la ruta toda vía interrumpida (huaico, accidente,
-    El Niño): al de logística le sirve igual, pero el aviso dice la causa."""
-    from tremor.tiempos import MOTIVO
-    for codigo, motivo, sub, estado, titulo, desc, ub, fecha, lat, lng, via in con.execute(
-            "SELECT codigo, motivo, submotivo, estado_via, titulo, descripcion, ubigeo, fecha_evento, lat, lng, via FROM sutran_alerta "
-            "WHERE visto_ultimo >= ?", ((datetime.now() - timedelta(hours=6)).isoformat(timespec="seconds"),)):  # solo los cortes vigentes
+def vias_mtc(con, z, desde):
+    """Emergencias viales del COE-MTC en la zona o la ruta: toda manifestación, y en la ruta toda vía interrumpida
+    (huaico, derrumbe, accidente): al de logística le sirve igual, pero el aviso dice la causa. Solo lo que sigue en el
+    último reporte y empezó desde `desde`: el MTC arrastra restricciones de hace años, que no son noticia."""
+    from tremor.mtc import LISTADO
+    for id_, motivo, sub, estado, desc, ub, fecha, lat, lng, via, km in con.execute(
+            "SELECT id, motivo, submotivo, estado, descripcion, ubigeo, fecha_evento, lat, lng, via, km FROM mtc_via "
+            "WHERE visto_ultimo >= ? AND fecha_evento >= ? AND estado IN ('interrumpido', 'restringido')",
+            ((datetime.now() - timedelta(hours=6)).isoformat(timespec="seconds"), desde)):  # solo los cortes vigentes
         etq = por_via(z, ub or "", via or "") or z.get(ub or "")
         if not etq:
             continue
-        protesta, ruta = motivo == "humano", etq.startswith(("en su ruta", "en su vía"))
-        if not protesta and not (ruta and (estado or "").startswith("interrump")):
+        protesta, ruta = motivo == "humano" and sub == "Manifestación", etq.startswith(("en su ruta", "en su vía"))
+        if not protesta and not (ruta and estado == "interrumpido"):
             continue
-        causa = "El Niño" if "nino" in (sub or "") else MOTIVO.get(motivo, motivo or "causa sin precisar")
-        yield {"clave": f"sutran:{codigo}", "estado": "ocurrida", "fecha": fecha or desde, "ubigeo": ub,
+        causa = (sub or "causa sin precisar").lower()
+        yield {"clave": f"mtc:{id_}", "estado": "ocurrida", "fecha": fecha, "ubigeo": ub,
                "accion": "Bloqueo de vías" if protesta else f"Vía interrumpida por {causa}", "unidad": etq,
-               "medio": "SUTRAN", "enlace": "https://alertasviales.sutran.gob.pe", "titular": (titulo or "").capitalize(),
-               "transporte": False, "punto": (desc or "")[:200], "segun": "SUTRAN", "coord": (lat, lng) if lat and lng else None}
+               "medio": "MTC", "enlace": LISTADO, "titular": " ".join(x for x in (causa.capitalize(), "en la", via, km) if x) if via else causa.capitalize(),
+               "transporte": False, "punto": ([x.strip() for x in (desc or "").splitlines() if x.strip()][1:2] or [""])[0][:300],  # el hecho, sin las novedades
+               "segun": "el MTC",
+               "coord": (lat, lng) if lat and lng else None}
 
 
 DURA = r"\b(\d+|veinticuatro|cuarenta y ocho|setenta y dos)\s+horas|\bindefinid\w*|\b(\d+|un|dos|tres|cuatro|cinco)\s+d[ií]as\b"
@@ -555,7 +559,7 @@ def piezas(nombre, evs, rad, rie, unidad, vecinos, tramos):
         fuente = (f"{e['medio']}, en vivo el {dia(e['emitido'])} a las {e['emitido'][11:16]}" if oido
                   else f"[{e['medio']}]({e['enlace']})" if e["enlace"] else e["medio"])
         enlace = f"{APP}?e={quote(nombre)}" + (f"&d={e['ubigeo']}" if len(e["ubigeo"]) == 6 else "")
-        corte = (e["accion"] or "").startswith("Vía interrumpida")  # huaico, accidente, El Niño (SUTRAN): no es protesta
+        corte = (e["accion"] or "").startswith("Vía interrumpida")  # huaico, derrumbe, accidente (MTC): no es protesta
         cab = (f"🛑 *VÍA INTERRUMPIDA · {e['accion'][21:].capitalize()}*" if corte else f"📻 *MENCIÓN EN RADIO · {e['accion']}*" if oido
                else f"🚧 *ALERTA DE PROTESTA · {e['accion'] or 'Protesta'}*")
         dura = e.get("duracion") or (m.group(0) if (m := re.search(DURA, f"{e['titular']} {oido or ''}", re.I)) else None)
@@ -641,7 +645,7 @@ def main(dias=7, reenviar=False, muestra=False, simulacro=False):  # 7: GitHub a
         enviados = {c for (c,) in con.execute("SELECT clave FROM aviso_enviado WHERE empresa = ?", (nombre,))}
         vistos = set() if reenviar or muestra else enviados  # --reenviar: prueba
         nuevo = lambda xs: [x for x in xs if not enviada(x["clave"], vistos, x.get("notas") or [])]
-        evs, rad, rie = nuevo([*eventos(web, z, alias, desde), *sutran(con, z, desde)]), nuevo(radio(con, alias, desde)), nuevo(riesgo(web, z))
+        evs, rad, rie = nuevo([*eventos(web, z, alias, desde), *vias_mtc(con, z, desde)]), nuevo(radio(con, alias, desde)), nuevo(riesgo(web, z))
         nota_de = {e["clave"]: e.get("nota") for e in evs if e["clave"].count(":") == 3}
         for e in evs:
             if r := de_radio(con, e):
