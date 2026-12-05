@@ -160,21 +160,26 @@ def test_por_reglas_dia_del_mes_siguiente():
     assert c["fecha_evento"] == "2026-12-03"
 
 
-def test_sutran_en_zona_o_ruta():
+def test_vias_del_mtc_en_zona_o_ruta():
     import sqlite3
-    from tremor.avisos import sutran
+    from tremor.avisos import vias_mtc
     from tremor.db import ahora
     con = sqlite3.connect(":memory:")
-    con.execute("CREATE TABLE sutran_alerta (codigo, motivo, submotivo, estado_via, titulo, descripcion, ubigeo, fecha_evento, "
-                "visto_ultimo, lat, lng, via)")
-    con.executemany("INSERT INTO sutran_alerta VALUES (?, ?, ?, ?, ?, '', ?, '2026-11-10', ?, NULL, NULL, NULL)", [
-        ("A", "humano", "humano.protestas", "interrumpido", "PROTESTA KM 20", "040108", ahora()),          # protesta en la ruta
-        ("B", "fenomenos_naturales", "fenomenos_naturales.climatologico", "interrumpido", "HUAICO", "040108", ahora()),
-        ("C", "accidentes", "accidentes.siniestro_vial", "restringido", "CHOQUE", "040108", ahora()),       # solo restringida: no
-        ("D", "humano", "humano.protestas", "interrumpido", "PROTESTA", "100111", ahora())])                # fuera de la zona
+    con.execute("CREATE TABLE mtc_via (id, motivo, submotivo, estado, descripcion, ubigeo, fecha_evento, visto_ultimo, lat, lng, via, km)")
+    fila = lambda id_, motivo, sub, estado, ub, fecha="2026-11-10", visto=None: (
+        id_, motivo, sub, estado, f"Causa - {sub}\nDetalle del reporte", ub, fecha, visto or ahora(), None, None, "PE-34A", "Km 20")
+    con.executemany("INSERT INTO mtc_via VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+        fila("A", "humano", "Manifestación", "restringido", "040108"),          # protesta en la ruta, aunque solo restrinja
+        fila("B", "natural", "Huaico", "interrumpido", "040108"),
+        fila("C", "humano", "Accidente de tránsito", "restringido", "040108"),  # no es protesta y solo restringe: no
+        fila("D", "humano", "Manifestación", "interrumpido", "100111"),         # fuera de la zona
+        fila("E", "natural", "Derrumbe", "interrumpido", "040108", fecha="2020-02-28"),          # el MTC la arrastra desde 2020: no es noticia
+        fila("F", "natural", "Huaico", "normal", "040108"),                     # ya se restableció
+        fila("G", "natural", "Huaico", "interrumpido", "040108", visto="2026-11-01T00:00:00")])  # ya no está en el último reporte
     z = {"040108": "en su ruta, tramo Puerto de Matarani"}
-    xs = {x["clave"]: x["accion"] for x in sutran(con, z, "2026-11-09")}
-    assert xs == {"sutran:A": "Bloqueo de vías", "sutran:B": "Vía interrumpida por fenómeno natural"}
+    xs = {x["clave"]: x for x in vias_mtc(con, z, "2026-11-09")}
+    assert {k: x["accion"] for k, x in xs.items()} == {"mtc:A": "Bloqueo de vías", "mtc:B": "Vía interrumpida por huaico"}
+    assert xs["mtc:B"]["titular"] == "Huaico en la PE-34A Km 20" and xs["mtc:B"]["punto"] == "Detalle del reporte"
 
 
 def test_ruta_lenta_un_aviso_por_tramo():
@@ -292,8 +297,8 @@ def test_protesta_en_curso_con_vias_de_sutran():
     ruta, pais = texto.split("📍")
     assert "PE-34E" in ruta and "PE-3SA" not in texto and "Fuera de su ruta* hay cortes en Junin." in pais and "159" not in texto
     assert "https://x.pe/inicia" in texto
-    web["sutran"] = []                                   # la SUTRAN no respondió: no se afirma que no hay cortes
-    assert "SUTRAN" not in next(cambios(web, {}, {f"evento:00:Paro:{hoy()}"}))[1]
+    web["sutran"] = []                                   # el MTC no respondió: no se afirma que no hay cortes
+    assert "MTC" not in next(cambios(web, {}, {f"evento:00:Paro:{hoy()}"}))[1]
     # los cortes que nombran las notas: frase literal con medio y hora, un lugar una vez, y aparte los de la zona del cliente
     c = lambda u, f: {"frase": f, "medio": "Radio Y", "enlace": "https://y.pe/n", "hora": "2026-11-16T11:34-05:00", "ubigeo": u}
     e["cortes"] = [dict(c("020801", "Los transportistas bloquearon la Panamericana Norte en Casma."), via="Panamericana Norte"), c("0208", "Cerraron el pase en Casma."),
@@ -301,7 +306,7 @@ def test_protesta_en_curso_con_vias_de_sutran():
     texto = next(cambios(web, {"040520": "en su ruta"}, {f"evento:00:Paro:{hoy()}"}))[1]
     ruta, prensa = texto.split("📍")
     assert "*La provincia de Caylloma*: «Bloquean la vía en Caylloma.»" in ruta and "Panamericana" not in texto and "cortes en Ancash." in prensa
-    assert "Caylloma" in ruta and "Casma" not in texto and "Radio Y" in ruta and "16 nov 11:34" in ruta and "SUTRAN" not in texto
+    assert "Caylloma" in ruta and "Casma" not in texto and "Radio Y" in ruta and "16 nov 11:34" in ruta and "MTC" not in texto
 
 
 def test_seguimiento_solo_con_noticia():

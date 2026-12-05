@@ -1,4 +1,4 @@
-"""Vigilante: el carril rápido. Una vuelta cada 2 minutos con lo que cambia en minutos (SUTRAN y prensa), lee solo las
+"""Vigilante: el carril rápido. Una vuelta cada 2 minutos con lo que cambia en minutos (la prensa), lee solo las
 notas nuevas, reagrupa y manda los avisos de Telegram. Es el único que avisa: defensoria.yml y radio.yml (carril lento)
 publican la base en la rama `datos` y él la vuelve a bajar cuando cambia.
 
@@ -198,7 +198,6 @@ def vigilar(minutos, cada=120, reenviar=False):
             if git("ls-remote", "origin", "refs/heads/datos").decode().split()[:1] != [datos]:
                 datos = base()
             print(f"vuelta {n} {datetime.now(timezone.utc):%H:%M:%S}", flush=True)
-            paso("tremor.sutran")
             paso("tremor.prensa", "recolectar", *([] if n % 8 == 0 else ["--rapido"]))  # Google News entero cada 8 vueltas
             # el texto del medio para las protestas que llegaron solo con titular (sin él no se avisa ni se sabe si la
             # nota es vieja); lo que se amplía se vuelve a leer en esta misma vuelta
